@@ -342,6 +342,11 @@
                         <headerToolbar>
                             <Toolbar id="v4Toolbar">
                                 <Button
+                                    id="addV4Btn"
+                                    text="{i18n>addRecord}"
+                                    press=".onAddV4"
+                                />
+                                <Button
                                     id="deleteV4Btn"
                                     text="{i18n>delete}"
                                     enabled="false"
