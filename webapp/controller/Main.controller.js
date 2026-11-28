@@ -586,6 +586,18 @@ sap.ui.define(
           },
           true,
         );
+        this._openV4Dialog(oContext, true);
+      },
+
+      onEditV4(oEvent) {
+        this._openV4Dialog(
+          oEvent.getSource().getBindingContext("odataV4Model"),
+          false,
+        );
+      },
+
+      _openV4Dialog(oContext, bIsCreate) {
+        const oBundle = this.getResourceBundle();
 
         if (!this._pAddV4Dialog) {
           this._pAddV4Dialog = this.loadFragment({
@@ -594,6 +606,10 @@ sap.ui.define(
         }
         this._pAddV4Dialog.then((oDialog) => {
           oDialog.setBindingContext(oContext, "odataV4Model");
+          oDialog.setTitle(
+            oBundle.getText(bIsCreate ? "addProductTitle" : "editProductTitle"),
+          );
+          this.byId("v4ProdId").setEnabled(bIsCreate);
           PRODUCT_V4_FIELD_IDS.forEach((sId) =>
             this.byId(sId).setValueState("None"),
           );
@@ -620,6 +636,12 @@ sap.ui.define(
         const oBundle = this.getResourceBundle();
         const oDialog = this.byId("addProductV4Dialog");
         const oContext = oDialog.getBindingContext("odataV4Model");
+
+        if (!oContext.isTransient()) {
+          this._updateV4Product();
+          return;
+        }
+
         const pCreated = oContext.created();
 
         oModel
@@ -634,15 +656,45 @@ sap.ui.define(
           });
       },
 
+      _updateV4Product() {
+        const oModel = this.getModel("odataV4Model");
+        const oBundle = this.getResourceBundle();
+        const oDialog = this.byId("addProductV4Dialog");
+        const fnError = () => MessageBox.error(oBundle.getText("updateError"));
+
+        if (!oModel.hasPendingChanges("updateGroup")) {
+          oDialog.close();
+          return;
+        }
+
+        oModel
+          .submitBatch("updateGroup")
+          .then(() => {
+            if (oModel.hasPendingChanges("updateGroup")) {
+              fnError();
+              return;
+            }
+            MessageToast.show(oBundle.getText("updateSuccess"));
+            oDialog.close();
+          })
+          .catch(fnError);
+      },
+
       onCancelV4() {
         this._pAddV4Dialog.then((oDialog) => oDialog.close());
       },
 
       onAfterCloseV4Dialog(oEvent) {
+        const oModel = this.getModel("odataV4Model");
         const oContext = oEvent.getSource().getBindingContext("odataV4Model");
 
-        if (oContext && oContext.isTransient()) {
+        if (!oContext) {
+          return;
+        }
+        if (oContext.isTransient()) {
           oContext.delete();
+        } else {
+          oModel.resetChanges("updateGroup");
         }
       },
     });
